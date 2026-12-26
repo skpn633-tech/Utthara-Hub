@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Utthara • Support Assistant (v12)</title>
+  <meta name="theme-color" content="#1D4ED8" />
+  <style>
+    :root {
+      --blue: #1D4ED8;
+      --blue-dark: #1E3A8A;
+      --mint-bg: #ECFDF5;
+      --mint-border: #6EE7B7;
+      --mint-text: #064E3B;
+      --bg: #F3F4F6;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #CBD5E1;
+      --logo-c1: #1D4ED8;
+      --logo-c2: #1E3A8A;
+      --logo-rad: 12px;
+      --bubble-rad: 16px;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    html, body { margin: 0; height: 100dvh; background: var(--bg); color: var(--text); overflow: hidden; }
+    .hidden { display: none !important; }
+
+    .app {
+      width: 100%; max-width: 520px; margin: 0 auto; height: 100%;
+      display: flex; flex-direction: column; background: #F8FAFC;
+      box-shadow: 0 0 35px rgba(15,23,42,0.14); position: relative;
+    }
+    body.desktop-view .app { max-width: 820px; height: calc(100dvh - 24px); margin: 12px auto; border-radius: 18px; overflow: hidden; }
+
+    /* Top Bar (Back + Logo + Title + Language Dropdown) */
+    .hdr {
+      background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+      color: #fff; padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.18); z-index: 25; position: relative;
+    }
+    .hdr-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .back-btn {
+      width: 34px; height: 34px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.16);
+      color: #fff; font-size: 17px; cursor: pointer; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .logo-sq {
+      width: 36px; height: 36px; border-radius: var(--logo-rad);
+      background: linear-gradient(135deg, var(--logo-c1), var(--logo-c2));
+      border: 1.5px solid rgba(255,255,255,0.45);
+      display: grid; place-items: center; overflow: hidden; flex-shrink: 0;
+    }
+    .logo-sq img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand-txt strong { display: block; font-size: 15px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-txt small { font-size: 10.5px; opacity: 0.9; display: block; }
+
+    .hdr-right { display: flex; align-items: center; gap: 6px; position: relative; }
+    .lang-dd-btn {
+      border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.16);
+      color: #fff; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 999px; border: none;
+      background: rgba(255,255,255,0.16); color: #fff; font-size: 14px; cursor: pointer;
+    }
+
+    /* Language Picker Sheet (Radio + Green Check like Reference) */
+    .lang-sheet {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 90;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .lang-card {
+      width: 100%; max-width: 520px; background: #1E1B2E; color: #F8FAFC;
+      border-radius: 22px 22px 0 0; padding: 18px 16px 24px;
+      box-shadow: 0 -12px 35px rgba(0,0,0,0.35);
+    }
+    .lang-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 10px; border-bottom: 1px solid rgba(255,255,255,0.12);
+      cursor: pointer; font-size: 15px; font-weight: 700;
+    }
+    .lang-row.active { color: #A78BFA; }
+    .radio-dot {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid #94A3B8; display: grid; place-items: center; font-size: 12px;
+    }
+    .lang-row.active .radio-dot { background: #16A34A; border-color: #16A34A; color: #fff; }
+    .lang-ok-btn {
+      width: 100%; margin-top: 14px; border: none; border-radius: 12px;
+      padding: 12px; background: #8B5CF6; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+
+    /* Chat / FAQ Feed */
+    .feed {
+      flex: 1; overflow-y: auto; padding: 14px 12px 22px;
+      display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth;
+    }
+    .msg-row { display: flex; align-items: flex-start; gap: 8px; }
+    .msg-row.user { justify-content: flex-end; }
+    .avatar-sm {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+      color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 900;
+      flex-shrink: 0; overflow: hidden; box-shadow: 0 3px 8px rgba(0,0,0,0.14);
+    }
+    .avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
+    .bubble {
+      max-width: 84%; background: #fff; border: 1px solid #E2E8F0;
+      border-radius: var(--bubble-rad); padding: 11px 13px; font-size: 13.5px; line-height: 1.5;
+      box-shadow: 0 3px 10px rgba(15,23,42,0.05); white-space: pre-line;
+    }
+    .msg-row.user .bubble {
+      background: var(--blue); color: #fff; border-color: var(--blue);
+    }
+    .answer-card {
+      background: var(--mint-bg); border: 1.5px solid var(--mint-border); color: var(--mint-text);
+    }
+    .tc-box {
+      margin-top: 8px; background: #fff; border-left: 3.5px solid #059669;
+      padding: 6px 9px; border-radius: 7px; font-size: 11.5px; color: #334155;
+    }
+    .fb-strip { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .fb-chip {
+      border: 1px solid #CBD5E1; background: #fff; color: #0F172A;
+      border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .fb-chip.done-like { background: #DCFCE7; border-color: #16A34A; color: #166534; }
+    .fb-chip.done-dislike { background: #FEE2E2; border-color: #DC2626; color: #991B1B; }
+
+    /* Option Menu Card (like Airtel menu) */
+    .menu-card {
+      background: #fff; border: 1px solid #CBD5E1; border-radius: 16px;
+      overflow: hidden; box-shadow: 0 8px 20px rgba(15,23,42,0.07);
+    }
+    .menu-hdr {
+      background: #EEF2FF; color: var(--blue-dark); padding: 9px 13px;
+      font-size: 12px; font-weight: 800; border-bottom: 1px solid #E2E8F0;
+    }
+    .opt-item {
+      width: 100%; text-align: center; border: none; border-bottom: 1px solid #F1F5F9;
+      background: #fff; color: var(--blue); font-size: 13px; font-weight: 700;
+      padding: 11px 12px; cursor: pointer; transition: background 0.12s;
+    }
+    .opt-item:hover { background: #EFF6FF; }
+    .opt-item:last-child { border-bottom: none; }
+
+    /* Typing Dots */
+    .typing-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #1E293B; color: #fff; padding: 9px 14px; border-radius: 14px; width: fit-content;
+    }
+    .typing-pill span {
+      width: 7px; height: 7px; border-radius: 50%; background: #A78BFA;
+      animation: bounceDot 1s infinite ease-in-out;
+    }
+    .typing-pill span:nth-child(2) { animation-delay: 0.15s; background: #60A5FA; }
+    .typing-pill span:nth-child(3) { animation-delay: 0.3s; background: #34D399; }
+    @keyframes bounceDot { 0%,80%,100%{transform:translateY(0);opacity:.5;} 40%{transform:translateY(-5px);opacity:1;} }
+
+    /* Floating More Options Arrow (like Airtel More ↓) */
+    .more-float {
+      position: sticky; bottom: 6px; align-self: center; z-index: 12;
+      border: none; background: #0F172A; color: #fff;
+      border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+      animation: pulseArrow 1.8s infinite ease-in-out;
+    }
+    @keyframes pulseArrow { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);} }
+
+    /* Bottom Composer (3 Action Buttons: Search + Mic + Send Arrow) */
+    .composer {
+      padding: 9px 10px calc(9px + env(safe-area-inset-bottom));
+      background: #fff; border-top: 1px solid #CBD5E1;
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .c-inp {
+      flex: 1; border: 1.5px solid #CBD5E1; border-radius: 999px;
+      padding: 10px 13px; font-size: 13.5px; outline: none; background: #F8FAFC;
+    }
+    .c-inp:focus { border-color: var(--blue); background: #fff; }
+    .c-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      cursor: pointer; display: grid; place-items: center; font-size: 15px; flex-shrink: 0;
+    }
+    .btn-search { background: #E2E8F0; color: #0F172A; }
+    .btn-mic { background: #DBEAFE; color: var(--blue-dark); }
+    .btn-mic.listening { background: #FEE2E2; color: #DC2626; }
+    .btn-send { background: var(--blue); color: #fff; }
+
+
+    /* 3-Line Action Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 95;
+      display: flex; justify-content: flex-end;
+    }
+    .drawer-panel {
+      width: 86%; max-width: 360px; height: 100%; background: #0F172A; color: #F8FAFC;
+      padding: 16px 14px 24px; overflow-y: auto; box-shadow: -12px 0 36px rgba(0,0,0,0.4);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .drawer-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.14);
+    }
+    .drawer-badge { font-size: 11px; background: #16A34A; color: #fff; padding: 3px 9px; border-radius: 999px; font-weight: 800; }
+    .drawer-sec {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px; padding: 12px;
+    }
+    .drawer-sec h4 { margin: 0 0 8px; font-size: 13px; color: #93C5FD; }
+    .drawer-action-btn {
+      width: 100%; text-align: left; border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.08); color: #fff; border-radius: 10px;
+      padding: 9px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer; margin-bottom: 6px;
+    }
+    .drawer-action-btn:last-child { margin-bottom: 0; }
+    .drawer-action-btn:hover { background: var(--blue); }
+
+    /* Exit Confirm Modal */
+    .exit-modal {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 120;
+      display: flex; align-items: center; justify-content: center; padding: 18px;
+    }
+    .exit-card {
+      width: 100%; max-width: 340px; background: #fff; border-radius: 18px;
+      padding: 20px; text-align: center; box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+    }
+    .exit-card h3 { margin: 0 0 6px; font-size: 17px; }
+    .exit-card p { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+    .exit-actions { display: flex; gap: 10px; }
+    .exit-actions button { flex: 1; border: none; border-radius: 10px; padding: 10px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Header -->
+    <header class="hdr">
+      <div class="hdr-left">
+        <button type="button" class="back-btn" id="back-btn" title="Back">←</button>
+        <div class="logo-sq" id="hdr-logo">
+          <svg viewBox="0 0 96 96" width="24" height="24" fill="none">
+            <path d="M26 24v22c0 12 9 21 22 21s22-9 22-21V24" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+            <path d="M53 45l9 9 14-18" stroke="#4ADE80" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-txt">
+          <strong id="hdr-title">उत्तर चैट</strong>
+          <small id="hdr-src">source: web_yeskpn</small>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <button type="button" class="lang-dd-btn" id="lang-dd-btn">
+          <span id="lang-label">हिन्दी</span> <span>▾</span>
+        </button>
+        <button type="button" class="icon-btn" id="reset-btn" title="Reset">↺</button>
+      </div>
+    </header>
+
+    <!-- Main Feed -->
+    <main class="feed" id="feed"></main>
+
+    <!-- Floating More Options Arrow -->
+    <button type="button" class="more-float" id="more-btn">
+      <span id="more-txt">मोर ऑप्शन</span> <span>↓</span>
+    </button>
+
+    <!-- Bottom Composer: Search + Mic + Send Arrow -->
+    <form class="composer" id="composer">
+      <button type="button" class="c-btn" style="background:#EEF2FF;color:var(--blue-dark);font-weight:800;" id="menu-lines-btn" title="Menu">☰</button>
+      <input id="q-input" class="c-inp" type="text" placeholder="अपना सवाल लिखें या खोजें..." autocomplete="off" />
+      <button type="button" class="c-btn btn-search" id="btn-search" title="Search">🔍</button>
+      <button type="button" class="c-btn btn-mic" id="btn-mic" title="Voice">🎤</button>
+      <button type="submit" class="c-btn btn-send" id="btn-send" title="Send">➤</button>
+    </form>
+  </div>
+
+  <!-- Language Selection Sheet (Radio + Green Tick) -->
+  <div class="lang-sheet hidden" id="lang-sheet">
+    <div class="lang-card">
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px;" id="lang-sheet-title">भाषा चुनें / Select Language</div>
+      <div id="lang-rows"></div>
+      <button type="button" class="lang-ok-btn" id="lang-ok-btn">जारी रखें</button>
+    </div>
+  </div>
+
+  <!-- 3-Line Menu Drawer -->
+  <div class="drawer-backdrop hidden" id="drawer-backdrop">
+    <div class="drawer-panel">
+      <div class="drawer-top">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="back-btn" id="drawer-back-btn">←</button>
+          <div>
+            <strong style="font-size:14px;display:block;" id="dr-help-hdr">Get Help 24/7</strong>
+            <small style="font-size:11px;color:#94A3B8;">Utthara Quick Panel</small>
+          </div>
+        </div>
+        <span class="drawer-badge">24/7</span>
+      </div>
+
+      <div class="drawer-sec">
+        <h4 id="dr-search-title">Search for Action</h4>
+        <input id="drawer-search-inp" type="text" placeholder="Action / Keyword..." style="width:100%;border-radius:10px;border:1px solid #334155;background:#1E293B;color:#fff;padding:8px 10px;font-size:13px;" />
+      </div>
+
+      <div class="drawer-sec">
+        <h4 id="dr-quick-title">Quick Action</h4>
+        <button type="button" class="drawer-action-btn" data-dr-q="पेमेंट">💳 पेमेंट / UTR स्थिति</button>
+        <button type="button" class="drawer-action-btn" data-dr-q="APK">📱 APK इंस्टॉल गाइड</button>
+        <button type="button" class="drawer-action-btn" data-dr-q="नियम">📜 नियम / T&C</button>
+      </div>
+
+      <div class="drawer-sec">
+        <h4 id="dr-and-title">And The</h4>
+        <button type="button" class="drawer-action-btn" data-dr-q="भाषा">🌐 भाषा बदलें (Language)</button>
+        <button type="button" class="drawer-action-btn" id="dr-reset-btn">↺ शुरुआत में जाएँ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exit Confirmation Modal on Root Back -->
+  <div class="exit-modal hidden" id="exit-modal">
+    <div class="exit-card">
+      <h3 id="exit-title">बाहर निकलें?</h3>
+      <p id="exit-desc">क्या आप उत्तर चैट से बाहर निकलना चाहते हैं?</p>
+      <div class="exit-actions">
+        <button type="button" style="background:#E2E8F0;color:#0F172A;" id="exit-stay">यहीं रहें</button>
+        <button type="button" style="background:#DC2626;color:#fff;" id="exit-confirm">बाहर निकलें</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const SOURCE_ID = params.get("src") || "web_yeskpn";
+    document.getElementById("hdr-src").textContent = "source: " + SOURCE_ID;
+
+    const DB_KEY = "utthara_data_v1";
+    const THEMES_KEY = "utthara_device_themes_v1";
+    const CUSTOM_LOGO_KEY = "utthara_custom_logo_v1";
+    const STATS_KEY = "utthara_stats_v1";
+
+    const LANGS = [
+      { code: "hi", label: "हिन्दी", avatar: "उ", ok: "जारी रखें", sheetTitle: "भाषा चुनें / Select Language", ph: "अपना सवाल लिखें या खोजें...", menuHdr: "नीचे से अपना विकल्प चुनें", more: "मोर ऑप्शन", noMatch: "क्षमा करें, यह विषय हमारे डेटाबेस में उपलब्ध नहीं है। कृपया ऊपर दिए गए विकल्पों में से चुनें।", like: "काम का", dislike: "ठीक नहीं", saved: "दर्ज हुआ", tc: "नियम / T&C:", exitTitle: "बाहर निकलें?", exitDesc: "क्या आप उत्तर चैट से बाहर निकलना चाहते हैं?", stay: "यहीं रहें", leave: "बाहर निकलें", title: "उत्तर चैट", drHelp: "गेट हेल्प 24/7", drSub: "त्वरित सहायता पैनल", drSearch: "सर्च फ़ॉर एक्शन", drSearchPh: "एक्शन या कीवर्ड खोजें...", drQuick: "क्विक एक्शन", drAnd: "एंड द", drPay: "💳 पेमेंट / UTR स्थिति", drApk: "📱 APK इंस्टॉल गाइड", drTc: "📜 नियम / T&C", drLang: "🌐 भाषा बदलें", drReset: "↺ शुरुआत में जाएँ" },
+      { code: "en", label: "English", avatar: "U", ok: "Continue", sheetTitle: "Select Language", ph: "Type or search your question...", menuHdr: "Choose an option below", more: "More Options", noMatch: "Sorry, this topic is not in our database. Please pick from the options above.", like: "Useful", dislike: "Not useful", saved: "Saved", tc: "Terms & Conditions:", exitTitle: "Exit Assistant?", exitDesc: "Do you want to exit Utthara Chat?", stay: "Stay", leave: "Exit", title: "Utthara Chat", drHelp: "Get Help 24/7", drSub: "Quick Action Panel", drSearch: "Search for Action", drSearchPh: "Search action or keyword...", drQuick: "Quick Action", drAnd: "And The", drPay: "💳 Payment / UTR Status", drApk: "📱 APK Install Guide", drTc: "📜 Terms & Conditions", drLang: "🌐 Change Language", drReset: "↺ Go to Start" },
+      { code: "mr", label: "मराठी", avatar: "उ", ok: "पुढे चला", sheetTitle: "भाषा निवडा", ph: "तुमचा प्रश्न लिहा किंवा शोधा...", menuHdr: "खालील पर्याय निवडा", more: "मोर ऑप्शन", noMatch: "क्षमस्व, हा विषय डेटाबेसमध्ये उपलब्ध नाही. कृपया पर्याय निवडा.", like: "उपयुक्त", dislike: "योग्य नाही", saved: "नोंदवले", tc: "नियम व अटी:", exitTitle: "बाहेर पडायचे आहे?", exitDesc: "तुम्हाला बाहेर पडायचे आहे का?", stay: "थांबा", leave: "बाहेर पडा", title: "उत्तर चैट", drHelp: "गेट हेल्प 24/7", drSub: "त्वरित मदत पॅनेल", drSearch: "सर्च फॉर ॲक्शन", drSearchPh: "ॲक्शन शोधा...", drQuick: "क्विक ॲक्शन", drAnd: "अँड द", drPay: "💳 पेमेंट स्थिती", drApk: "📱 APK मार्गदर्शक", drTc: "📜 नियम व अटी", drLang: "🌐 भाषा बदला", drReset: "↺ सुरुवातीला जा" },
+      { code: "te", label: "తెలుగు", avatar: "ఉ", ok: "కొనసాగండి", ph: "మీ ప్రశ్న టైప్ చేయండి...", menuHdr: "క్రింది ఎంపికను ఎంచుకోండి", more: "మరిన్ని ఎంపికలు", noMatch: "క్షమించండి, ఈ విషయం డేటాబేస్‌లో లేదు. దయచేసి ఎంపిక ఎంచుకోండి.", like: "ఉపయోగకరం", dislike: "కాదు", saved: "సేవ్ అయింది", tc: "నియమాలు:", exitTitle: "నిష్క్రమించాలా?", exitDesc: "మీరు బయటకు వెళ్లాలనుకుంటున్నారా?", stay: "ఉండండి", leave: "బయటకు వెళ్లండి", title: "Utthara Chat", drHelp: "Get Help 24/7", drSub: "త్వరిత సహాయ ప్యానెల్", drSearch: "Search for Action", drSearchPh: "కీవర్డ్ వెతకండి...", drQuick: "Quick Action", drAnd: "And The", drPay: "💳 చెల్లింపు స్థితి", drApk: "📱 APK గైడ్", drTc: "📜 నియమాలు", drLang: "🌐 భాష మార్చండి", drReset: "↺ మొదటకు వెళ్ళండి" },
+      { code: "kn", label: "ಕನ್ನಡ", avatar: "ಉ", ok: "ಮುಂದುವರಿಸಿ", ph: "ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ...", menuHdr: "ಕೆಳಗಿನ ಆಯ್ಕೆ ಆರಿಸಿ", more: "ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು", noMatch: "ಕ್ಷಮಿಸಿ, ಈ ವಿಷಯ ಡೇటాబೇಸ್‌ನಲ್ಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಆಯ್ಕೆ ಮಾಡಿ.", like: "ಉಪಯುಕ್ತ", dislike: "ಅಲ್ಲ", saved: "ಉಳಿಸಲಾಗಿದೆ", tc: "ನಿಯಮಗಳು:", exitTitle: "ಹೊರಬರಬೇಕೇ?", exitDesc: "ನೀವು ಹೊರಬರಲು ಬಯಸುವಿರಾ?", stay: "ಇಲ್ಲಿಯೇ ಇರಿ", leave: "ಹೊರಬನ್ನಿ", title: "Utthara Chat", drHelp: "Get Help 24/7", drSub: "ತ್ವರಿತ ಸಹಾಯ ಫಲಕ", drSearch: "Search for Action", drSearchPh: "ಹುಡುಕಿ...", drQuick: "Quick Action", drAnd: "And The", drPay: "💳 ಪಾವತಿ ಸ್ಥಿತಿ", drApk: "📱 APK ಮಾರ್ಗದರ್ಶಿ", drTc: "📜 ನಿಯಮಗಳು", drLang: "🌐 ಭಾಷೆ ಬದಲಿಸಿ", drReset: "↺ ಮೊದಲಿಗೆ ಹೋಗಿ" }
+    ];
+
+    const FAQ_I18N = {
+      1: {
+        en: { q: "How does this service work?", a: "1. Pick options or search with no registration.\n2. Every answer includes Terms (T&C) and feedback buttons.", tc: "Standard terms apply." },
+        mr: { q: "ही सेवा कशी कार्य करते?", a: "1. नोंदणीशिवाय पर्याय निवडा किंवा शोधा.\n2. प्रत्येक उत्तरासोबत नियम व अभिप्राय पर्याय आहे.", tc: "मानक अटी लागू." },
+        te: { q: "ఈ సేవ ఎలా పనిచేస్తుంది?", a: "1. రిజిస్ట్రేషన్ లేకుండా ఎంపికలు చూడండి.\n2. ప్రతి సమాధానంతో నియమాలు ఉంటాయి.", tc: "సాధారణ నిబంధనలు వర్తిస్తాయి." },
+        kn: { q: "ಈ ಸೇವೆ ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ?", a: "1. ನೋಂದಣಿ ಇಲ್ಲದೆ ಆಯ್ಕೆಗಳನ್ನು ಆರಿಸಿ.\n2. ಪ್ರತಿ ಉತ್ತರದೊಂದಿಗೆ ನಿಯಮಗಳಿವೆ.", tc: "ಸಾಮಾನ್ಯ ನಿಯಮಗಳು ಅನ್ವಯ." }
+      },
+      2: {
+        en: { q: "Payment deducted but not confirmed?", a: "1. Wait 24–48 working hours.\n2. Keep your UTR number and screenshot safe.", tc: "Refund timelines depend on bank rules." },
+        mr: { q: "पेमेंट कट झाले पण खात्री नाही?", a: "1. २४–४८ तास प्रतीक्षा करा.\n2. UTR क्रमांक व स्क्रीनशॉट जतन करा.", tc: "बँकेचे नियम लागू." },
+        te: { q: "చెల్లింపు కట్ అయింది కానీ నిర్ధారణ కాలేదు?", a: "1. 24–48 పని గంటలు వేచి ఉండండి.\n2. UTR నంబర్ ఉంచుకోండి.", tc: "బ్యాంక్ నియమాలు వర్తిస్తాయి." },
+        kn: { q: "ಪಾವತಿ ಕಟ್ ಆಗಿದೆ ಆದರೆ ದೃಢೀಕರಣವಾಗಿಲ್ಲ?", a: "1. 24–48 ಗಂಟೆಗಳ ಕಾಲ ನಿರೀಕ್ಷಿಸಿ.\n2. UTR ಸಂಖ್ಯೆ ಇಟ್ಟುಕೊಳ್ಳಿ.", tc: "ಬ್ಯಾಂಕ್ ನಿಯಮಗಳು ಅನ್ವಯ." }
+      },
+      3: {
+        en: { q: "How to download and install APK?", a: "1. Download only from the official link.\n2. Turn off Unknown Sources after install.", tc: "Security rules apply." },
+        mr: { q: "APK कसे डाउनलोड व इन्स्टॉल करावे?", a: "1. अधिकृत लिंकवरूनच APK घ्या.\n2. नंतर Unknown Sources बंद करा.", tc: "सुरक्षा नियम लागू." },
+        te: { q: "APK ఎలా డౌన్‌లోడ్ చేసి ఇన్‌స్టాల్ చేయాలి?", a: "1. అధికారిక లింక్ నుండి మాత్రమే తీసుకోండి.\n2. తర్వాత Unknown Sources ఆఫ్ చేయండి.", tc: "భద్రతా నియమాలు వర్తిస్తాయి." },
+        kn: { q: "APK ಡೌನ್‌ಲೋಡ್ ಮತ್ತು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡುವುದು ಹೇಗೆ?", a: "1. ಅಧಿಕೃತ ಲಿಂಕ್‌ನಿಂದ ಮಾತ್ರ ಪಡೆಯಿರಿ.\n2. ನಂತರ Unknown Sources ಆಫ್ ಮಾಡಿ.", tc: "ಭದ್ರತಾ ನಿಯಮಗಳು ಅನ್ವಯ." }
+      }
+    };
+
+    function localizeFaq(item) {
+      if (langCode === "hi") return item;
+      const tr = FAQ_I18N[item.id]?.[langCode];
+      if (!tr) return item;
+      return { ...item, q: tr.q || item.q, a: tr.a || item.a, tc: tr.tc || item.tc };
+    }
+
+    const DEFAULT_FAQS = [
+      { id: 1, room: "all", cat: "सामान्य", kw: "utthara, help, login", status: "published", front: true, q: "यह सर्विस कैसे काम करती है?", a: "1. बिना रजिस्ट्रेशन सीधे विकल्प चुनें या खोजें।\n2. हर जवाब के साथ नियम (T&C) और लाइक/डिसलाइक मिलता है।", tc: "मानक उपयोग शर्तें लागू।" },
+      { id: 2, room: "web_yeskpn", cat: "पेमेंट", kw: "payment, utr, refund", status: "published", front: true, q: "पेमेंट कट गया लेकिन पुष्टि नहीं हुई?", a: "1. 24–48 कार्य-घंटे प्रतीक्षा करें।\n2. UTR नंबर और स्क्रीनशॉट संभालकर रखें।", tc: "बैंक के अनुसार रिफ़ंड अवधि बदल सकती है।" },
+      { id: 3, room: "apk_home", cat: "APK", kw: "apk, install, android", status: "published", front: true, q: "APK डाउनलोड और इंस्टॉल कैसे करें?", a: "1. आधिकारिक लिंक से APK लें।\n2. इंस्टॉल के बाद Unknown Sources बंद करें।", tc: "सुरक्षा नियम लागू।" },
+      { id: 4, room: "all", cat: "नियम", kw: "terms, privacy, policy", status: "published", front: false, q: "रिफ़ंड और प्राइवेसी नियम क्या हैं?", a: "1. डिजिटल/सेकंड-हैंड नियमों की जाँच करें।\n2. कोई व्यक्तिगत संपर्क चैट यहाँ उपलब्ध नहीं है।", tc: "अधिकतम नियम लागू।" },
+      { id: 5, room: "all", cat: "भाषा", kw: "language, hindi, english", status: "published", front: false, q: "भाषा कैसे बदलें?", a: "ऊपर दाईं ओर भाषा बटन पर क्लिक करके अपनी भाषा चुनें।", tc: "" }
+    ];
+
+    let langCode = "hi";
+    let pendingLangCode = "hi";
+    let historyStack = [];
+    let menuPage = 0;
+    const PAGE_SIZE = 3;
+    const customLogo = localStorage.getItem(CUSTOM_LOGO_KEY) || "";
+
+    const getLangObj = () => LANGS.find(l => l.code === langCode) || LANGS[0];
+
+    function darkenHex(hex, amt = 28) {
+      const clean = (hex || "#1D4ED8").replace("#", "");
+      if (clean.length !== 6) return "#1E3A8A";
+      const n = parseInt(clean, 16);
+      const r = Math.max(0, (n >> 16) - amt), g = Math.max(0, ((n >> 8) & 255) - amt), b = Math.max(0, (n & 255) - amt);
+      return "#" + [r, g, b].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+
+    function applyTheme() {
+      const isDesktop = window.innerWidth >= 900 || SOURCE_ID === "desktop_web";
+      document.body.classList.toggle("desktop-view", isDesktop);
+      try {
+        const themes = JSON.parse(localStorage.getItem(THEMES_KEY) || "{}");
+        const cfg = themes[(isDesktop && themes.desktop_web) ? "desktop_web" : SOURCE_ID] || themes[SOURCE_ID] || {};
+        if (cfg.color) {
+          const dark = darkenHex(cfg.color, 28);
+          document.documentElement.style.setProperty("--blue", cfg.color);
+          document.documentElement.style.setProperty("--blue-dark", dark);
+          document.documentElement.style.setProperty("--logo-c1", cfg.color);
+          document.documentElement.style.setProperty("--logo-c2", dark);
+        }
+        if (cfg.style === "flat-clean") document.documentElement.style.setProperty("--bubble-rad", "10px");
+        else if (cfg.style === "glass-soft") document.documentElement.style.setProperty("--bubble-rad", "22px");
+      } catch {}
+      if (customLogo) {
+        document.getElementById("hdr-logo").innerHTML = `<img src="${customLogo}" alt="Logo" />`;
+      }
+    }
+
+    function loadFaqs() {
+      try {
+        const d = JSON.parse(localStorage.getItem(DB_KEY) || "null");
+        if (Array.isArray(d) && d.length) return d.filter(f => (f.status || "published") === "published" && (!f.room || f.room === "all" || f.room === SOURCE_ID));
+      } catch {}
+      return DEFAULT_FAQS.filter(f => !f.room || f.room === "all" || f.room === SOURCE_ID);
+    }
+
+    function loadStats() {
+      try { const s = JSON.parse(localStorage.getItem(STATS_KEY) || "{}"); return { sources:s.sources||{}, devices:s.devices||{mobile:0,desktop:0}, questions:s.questions||{} }; }
+      catch { return { sources:{}, devices:{mobile:0,desktop:0}, questions:{} }; }
+    }
+    const saveStats = (s) => localStorage.setItem(STATS_KEY, JSON.stringify(s));
+
+    function trackView(qId) {
+      const s = loadStats();
+      const dev = /Mobi|Android/i.test(navigator.userAgent) ? "mobile" : "desktop";
+      s.devices[dev] = (s.devices[dev] || 0) + 1;
+      if (!s.sources[SOURCE_ID]) s.sources[SOURCE_ID] = { views: 0, likes: 0, dislikes: 0 };
+      s.sources[SOURCE_ID].views += 1;
+      if (qId) {
+        if (!s.questions[qId]) s.questions[qId] = { views: 0, likes: 0, dislikes: 0 };
+        s.questions[qId].views += 1;
+      }
+      saveStats(s);
+    }
+
+    function trackVote(qId, type) {
+      const s = loadStats();
+      if (!s.sources[SOURCE_ID]) s.sources[SOURCE_ID] = { views: 0, likes: 0, dislikes: 0 };
+      if (!s.questions[qId]) s.questions[qId] = { views: 0, likes: 0, dislikes: 0 };
+      s.sources[SOURCE_ID][type === "like" ? "likes" : "dislikes"] += 1;
+      s.questions[qId][type === "like" ? "likes" : "dislikes"] += 1;
+      saveStats(s);
+    }
+
+    const feed = document.getElementById("feed");
+    function avatarHtml() {
+      const L = getLangObj(); return customLogo ? `<div class="avatar-sm"><img src="${customLogo}" alt="U"/></div>` : `<div class="avatar-sm">${L.avatar}</div>`;
+    }
+
+    function appendUserMsg(txt) {
+      const row = document.createElement("div");
+      row.className = "msg-row user";
+      row.innerHTML = `<div class="bubble">${txt}</div>`;
+      feed.appendChild(row);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function appendTyping() {
+      const row = document.createElement("div");
+      row.className = "msg-row";
+      row.id = "typing-row";
+      row.innerHTML = `${avatarHtml()}<div class="typing-pill"><span></span><span></span><span></span></div>`;
+      feed.appendChild(row);
+      feed.scrollTop = feed.scrollHeight;
+    }
+    const removeTyping = () => document.getElementById("typing-row")?.remove();
+
+    function appendAnswerCard(rawItem) {
+      const item = localizeFaq(rawItem);
+      const L = getLangObj();
+      trackView(item.id);
+      const row = document.createElement("div");
+      row.className = "msg-row";
+      row.innerHTML = `
+        ${avatarHtml()}
+        <div class="bubble answer-card">
+          <strong>${item.q}</strong>
+          <div style="margin-top:6px;">${item.a || ""}</div>
+          ${item.tc ? `<div class="tc-box"><strong>${L.tc}</strong> ${item.tc}</div>` : ""}
+          <div class="fb-strip">
+            <button type="button" class="fb-chip" data-v="like">👍 ${L.like}</button>
+            <button type="button" class="fb-chip" data-v="dislike">👎 ${L.dislike}</button>
+            <span class="fb-msg" style="font-size:11px;font-weight:700;color:#047857;"></span>
+          </div>
+        </div>
+      `;
+      const [bLike, bDis] = row.querySelectorAll(".fb-chip");
+      const msgEl = row.querySelector(".fb-msg");
+      bLike.onclick = () => { trackVote(item.id, "like"); bLike.classList.add("done-like"); msgEl.textContent = L.saved; bLike.disabled = bDis.disabled = true; };
+      bDis.onclick = () => { trackVote(item.id, "dislike"); bDis.classList.add("done-dislike"); msgEl.textContent = L.saved; bLike.disabled = bDis.disabled = true; };
+      feed.appendChild(row);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function appendMenuCard(items, pushHist = true) {
+      const L = getLangObj();
+      if (pushHist) historyStack.push(items.map(i => i.id));
+      const card = document.createElement("div");
+      card.className = "menu-card";
+      card.innerHTML = `<div class="menu-hdr">${L.menuHdr}</div>`;
+      items.forEach(rawItem => {
+        const item = localizeFaq(rawItem);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt-item";
+        btn.textContent = item.q;
+        btn.onclick = () => {
+          appendUserMsg(item.q);
+          appendTyping();
+          setTimeout(() => { removeTyping(); appendAnswerCard(item); }, 260);
+        };
+        card.appendChild(btn);
+      });
+      feed.appendChild(card);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function renderInitialMenu() {
+      const L = getLangObj();
+      const faqs = loadFaqs();
+      feed.innerHTML = "";
+      historyStack = [];
+      menuPage = 0;
+
+      const greet = document.createElement("div");
+      greet.className = "msg-row";
+      greet.innerHTML = `${avatarHtml()}<div class="bubble">${L.title} — ${L.menuHdr}</div>`;
+      feed.appendChild(greet);
+
+      const slice = faqs.slice(0, PAGE_SIZE);
+      appendMenuCard(slice, false);
+    }
+
+    // More Options floating arrow
+    document.getElementById("more-btn").onclick = () => {
+      const faqs = loadFaqs();
+      if (!faqs.length) return;
+      menuPage = (menuPage + 1) % Math.max(1, Math.ceil(faqs.length / PAGE_SIZE));
+      const start = menuPage * PAGE_SIZE;
+      const chunk = faqs.slice(start, start + PAGE_SIZE);
+      appendMenuCard(chunk.length ? chunk : faqs.slice(0, PAGE_SIZE));
+    };
+
+    // Search / Submit (Strict database match; NO fallback chat reply)
+    const repeatMap = {};
+    const GREETINGS = {
+      hi: {
+        first: "नमस्ते! आपका स्वागत है। बताइए आपको क्या उलझन है? नीचे दिए गए विकल्पों में से चुनें या अपना विषय लिखें।",
+        second: "जी, हम यहीं हैं — कृपया अपनी समस्या का मुख्य शब्द (जैसे पेमेंट, APK, नियम) लिखें।",
+        third: "आप वही शब्द बार-बार पूछ रहे हैं भाई! कृपया कोई दूसरा सवाल या नीचे दिए गए विकल्प चुनें।"
+      },
+      en: {
+        first: "Hello! Welcome. What issue can we help you with? Pick an option below or type a topic.",
+        second: "Still here — try typing a keyword like payment, APK, or terms.",
+        third: "You asked the same greeting again! Please try another question or pick from the menu."
+      }
+    };
+    function isGreeting(q) {
+      const clean = q.replace(/[^a-zA-Z\u0900-\u097F\s]/g, "").trim().toLowerCase();
+      const tokens = ["hello","hi","hlo","hey","namaste","नमस्ते","हेलो","हाय","hai","good morning","good evening"];
+      return tokens.some(t => clean === t || clean.startsWith(t + " "));
+    }
+
+    function runQuery() {
+      const inp = document.getElementById("q-input");
+      const raw = inp.value.trim();
+      const q = raw.toLowerCase();
+      if (!q) return;
+      appendUserMsg(raw);
+      inp.value = "";
+      appendTyping();
+      setTimeout(() => {
+        removeTyping();
+        const L = getLangObj();
+        const key = isGreeting(q) ? "__greet__" : q;
+        repeatMap[key] = (repeatMap[key] || 0) + 1;
+        const count = repeatMap[key];
+
+        if (key === "__greet__") {
+          const g = langCode === "en" ? GREETINGS.en : GREETINGS.hi;
+          const reply = count === 1 ? g.first : (count === 2 ? g.second : g.third);
+          const row = document.createElement("div");
+          row.className = "msg-row";
+          row.innerHTML = `${avatarHtml()}<div class="bubble">${reply}</div>`;
+          feed.appendChild(row);
+          if (count === 1) appendMenuCard(loadFaqs().slice(0, PAGE_SIZE));
+          feed.scrollTop = feed.scrollHeight;
+          return;
+        }
+
+        if (count >= 3) {
+          const row = document.createElement("div");
+          row.className = "msg-row";
+          row.innerHTML = `${avatarHtml()}<div class="bubble">${langCode === "en" ? "You have asked this multiple times. Please pick another question below." : "आप वही-वही क्या पूछ रहे हैं! कृपया कोई दूसरा सवाल या नीचे का विकल्प चुनें।"}</div>`;
+          feed.appendChild(row);
+          appendMenuCard(loadFaqs().slice(0, PAGE_SIZE));
+          feed.scrollTop = feed.scrollHeight;
+          return;
+        }
+
+        const matches = loadFaqs().filter(f =>
+          (f.q || "").toLowerCase().includes(q) ||
+          (f.a || "").toLowerCase().includes(q) ||
+          (f.kw || "").toLowerCase().includes(q) ||
+          (f.cat || "").toLowerCase().includes(q)
+        );
+        if (matches.length) {
+          appendAnswerCard(matches[0]);
+          if (matches.length > 1) appendMenuCard(matches.slice(1, 4));
+        } else {
+          const row = document.createElement("div");
+          row.className = "msg-row";
+          row.innerHTML = `${avatarHtml()}<div class="bubble">${L.noMatch}</div>`;
+          feed.appendChild(row);
+          appendMenuCard(loadFaqs().slice(0, PAGE_SIZE));
+          feed.scrollTop = feed.scrollHeight;
+        }
+      }, 240);
+    }
+
+    document.getElementById("composer").onsubmit = (e) => { e.preventDefault(); runQuery(); };
+    document.getElementById("btn-search").onclick = runQuery;
+
+    // Mic (Web Speech API)
+    const micBtn = document.getElementById("btn-mic");
+    micBtn.onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert("Voice input supported in Chrome/Android.");
+      const rec = new SR();
+      rec.lang = langCode === "en" ? "en-IN" : "hi-IN";
+      micBtn.classList.add("listening");
+      rec.onresult = (ev) => {
+        document.getElementById("q-input").value = ev.results[0][0].transcript;
+        runQuery();
+      };
+      rec.onend = () => micBtn.classList.remove("listening");
+      rec.start();
+    };
+
+    // Language Sheet (fixed radio click without resetting selection)
+    function paintLangRows() {
+      const box = document.getElementById("lang-rows");
+      box.innerHTML = "";
+      LANGS.forEach(l => {
+        const div = document.createElement("div");
+        div.className = "lang-row" + (l.code === pendingLangCode ? " active" : "");
+        div.innerHTML = `<span>${l.label}</span><span class="radio-dot">${l.code === pendingLangCode ? "✓" : ""}</span>`;
+        div.onclick = () => { pendingLangCode = l.code; paintLangRows(); };
+        box.appendChild(div);
+      });
+    }
+    function openLangSheet() {
+      pendingLangCode = langCode;
+      paintLangRows();
+      document.getElementById("lang-sheet").classList.remove("hidden");
+    }
+    document.getElementById("lang-dd-btn").onclick = openLangSheet;
+    document.getElementById("lang-sheet").onclick = (e) => {
+      if (e.target.id === "lang-sheet") document.getElementById("lang-sheet").classList.add("hidden");
+    };
+    document.getElementById("lang-ok-btn").onclick = () => {
+      langCode = pendingLangCode;
+      document.getElementById("lang-sheet").classList.add("hidden");
+      applyLangUI();
+      renderInitialMenu();
+    };
+
+    // Drawer bindings (Get Help 24/7 + Search for Action + Quick Action + And The)
+    const drawerBackdrop = document.getElementById("drawer-backdrop");
+    document.getElementById("menu-lines-btn").onclick = () => drawerBackdrop.classList.remove("hidden");
+    drawerBackdrop.onclick = (e) => { if (e.target === drawerBackdrop) drawerBackdrop.classList.add("hidden"); };
+    document.getElementById("drawer-back-btn").onclick = () => drawerBackdrop.classList.add("hidden");
+    document.getElementById("dr-reset-btn").onclick = () => { drawerBackdrop.classList.add("hidden"); renderInitialMenu(); };
+    document.querySelectorAll("[data-dr-q]").forEach(btn => {
+      btn.onclick = () => {
+        drawerBackdrop.classList.add("hidden");
+        document.getElementById("q-input").value = btn.dataset.drQ;
+        runQuery();
+      };
+    });
+    document.getElementById("drawer-search-inp").onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const val = e.target.value.trim();
+        if (!val) return;
+        drawerBackdrop.classList.add("hidden");
+        document.getElementById("q-input").value = val;
+        e.target.value = "";
+        runQuery();
+      }
+    };
+
+    function applyLangUI() {
+      const L = getLangObj();
+      document.documentElement.lang = L.code;
+      document.getElementById("hdr-title").textContent = L.title;
+      document.getElementById("lang-label").textContent = L.label;
+      document.getElementById("lang-sheet-title").textContent = L.sheetTitle;
+      document.getElementById("lang-ok-btn").textContent = L.ok;
+      document.getElementById("q-input").placeholder = L.ph;
+      document.getElementById("more-txt").textContent = L.more;
+      document.getElementById("exit-title").textContent = L.exitTitle;
+      document.getElementById("exit-desc").textContent = L.exitDesc;
+      document.getElementById("exit-stay").textContent = L.stay;
+      document.getElementById("exit-confirm").textContent = L.leave;
+      document.getElementById("dr-help-hdr").textContent = L.drHelp;
+      document.getElementById("dr-search-title").textContent = L.drSearch;
+      document.getElementById("drawer-search-inp").placeholder = L.drSearchPh;
+      document.getElementById("dr-quick-title").textContent = L.drQuick;
+      document.getElementById("dr-and-title").textContent = L.drAnd;
+      const drBtns = document.querySelectorAll("[data-dr-q]");
+      if (drBtns[0]) { drBtns[0].textContent = L.drPay; drBtns[0].dataset.drQ = langCode === "en" ? "payment" : "पेमेंट"; }
+      if (drBtns[1]) { drBtns[1].textContent = L.drApk; drBtns[1].dataset.drQ = "apk"; }
+      if (drBtns[2]) { drBtns[2].textContent = L.drTc; drBtns[2].dataset.drQ = langCode === "en" ? "terms" : "नियम"; }
+      if (drBtns[3]) { drBtns[3].textContent = L.drLang; drBtns[3].dataset.drQ = langCode === "en" ? "language" : "भाषा"; }
+      document.getElementById("dr-reset-btn").textContent = L.drReset;
+    }
+
+    // Back button -> root exit confirmation
+    document.getElementById("back-btn").onclick = () => {
+      if (historyStack.length > 1) {
+        historyStack.pop();
+        renderInitialMenu();
+      } else {
+        document.getElementById("exit-modal").classList.remove("hidden");
+      }
+    };
+    document.getElementById("exit-stay").onclick = () => document.getElementById("exit-modal").classList.add("hidden");
+    document.getElementById("exit-confirm").onclick = () => {
+      document.getElementById("exit-modal").classList.add("hidden");
+      try { window.close(); } catch {}
+      history.back();
+    };
+
+    document.getElementById("reset-btn").onclick = renderInitialMenu;
+
+    applyTheme();
+    applyLangUI();
+    renderInitialMenu();
+    trackView(0);
+  </script>
+</body>
+</html>
